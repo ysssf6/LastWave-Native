@@ -215,7 +215,7 @@ class AddonClient(
     private suspend fun fetchSearch(url: String, warmTarget: String?): Result<List<AddonTrack>> {
         if (NativeDeezerEngine.extractArl(baseUrl) != null) {
             return runCatching {
-                val qParam = java.net.URI(url).rawQuery.orEmpty().split("&").firstOrNull { it.startsWith("q=") }?.substringAfter("=") ?: ""
+                val qParam = url.substringAfter("q=", "").substringBefore("&")
                 val qDecoded = java.net.URLDecoder.decode(qParam, "UTF-8")
                 lastStatus = 200
                 NativeDeezerEngine.search(qDecoded)

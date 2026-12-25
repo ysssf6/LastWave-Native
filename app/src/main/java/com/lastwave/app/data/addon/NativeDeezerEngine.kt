@@ -54,13 +54,15 @@ object NativeDeezerEngine {
                             val resolved = resolveStream(arl, trackId, quality) ?: return@Thread
                             val isFlac = resolved.first.contains("FLAC", ignoreCase = true)
                             val mime = if (isFlac) "audio/flac" else "audio/mpeg"
-                            val out = BufferedOutputStream(s.getOutputStream())
-                            val header = "HTTP/1.1 200 OK\r\nContent-Type: $mime\r\nConnection: close\r\n\r\n"
-                            out.write(header.toByteArray(Charsets.UTF_8))
-                            out.flush()
 
                             val req = Request.Builder().url(resolved.second).header("User-Agent", UA).build()
                             http.newCall(req).execute().use { resp ->
+                                val cLen = resp.header("Content-Length")
+                                val lenLine = if (!cLen.isNullOrBlank()) "Content-Length: $cLen\r\n" else ""
+                                val out = BufferedOutputStream(s.getOutputStream())
+                                val header = "HTTP/1.1 200 OK\r\nContent-Type: $mime\r\n${lenLine}Connection: close\r\n\r\n"
+                                out.write(header.toByteArray(Charsets.UTF_8))
+                                out.flush()
                                 val body = resp.body?.byteStream() ?: return@use
                                 val key = blowfishKey(trackId)
                                 val iv = IvParameterSpec(byteArrayOf(0, 1, 2, 3, 4, 5, 6, 7))
