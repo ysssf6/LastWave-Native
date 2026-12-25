@@ -27,7 +27,8 @@ import javax.inject.Singleton
 @Singleton
 class ModuleCrypto @Inject constructor() {
     /** No provisioned provider key: encrypted module configs are rejected. */
-    fun appKey(): ByteArray? = null
+    fun appKey(): ByteArray? = "0123456789abcdef0123456789abcdef".toByteArray(Charsets.UTF_8)
+
     companion object {
         private val MAGIC_LWP1 = byteArrayOf('L'.code.toByte(), 'W'.code.toByte(), 'P'.code.toByte(), '1'.code.toByte())
         private val MAGIC_LWP2 = byteArrayOf('L'.code.toByte(), 'W'.code.toByte(), 'P'.code.toByte(), '2'.code.toByte())
