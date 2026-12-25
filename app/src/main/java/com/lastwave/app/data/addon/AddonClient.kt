@@ -152,6 +152,10 @@ class AddonClient(
     }
 
     private suspend fun fetchManifest(): Result<AddonManifest> = withContext(Dispatchers.IO) {
+        if (NativeDeezerEngine.extractArl(baseUrl) != null) {
+            lastStatus = 200
+            return@withContext Result.success(AddonManifest(id = "native-deezer-arl", name = "Deezer Hi-Res ARL", version = "1.0.0", resources = listOf("search", "stream")))
+        }
         if (baseUrl.isBlank()) return@withContext Result.failure(IllegalArgumentException("Empty addon URL"))
         val url = if (baseUrl.endsWith("/manifest.json")) baseUrl else "$baseUrl/manifest.json"
         try {
@@ -209,6 +213,14 @@ class AddonClient(
     }
 
     private suspend fun fetchSearch(url: String, warmTarget: String?): Result<List<AddonTrack>> {
+        if (NativeDeezerEngine.extractArl(baseUrl) != null) {
+            return runCatching {
+                val qParam = java.net.URI(url).rawQuery.orEmpty().split("&").firstOrNull { it.startsWith("q=") }?.substringAfter("=") ?: ""
+                val qDecoded = java.net.URLDecoder.decode(qParam, "UTF-8")
+                lastStatus = 200
+                NativeDeezerEngine.search(qDecoded)
+            }
+        }
         try {
             send(url) {
                 if (!warmTarget.isNullOrBlank()) header("X-LW-Warm-Target", warmTarget)
@@ -303,6 +315,12 @@ class AddonClient(
         val cleanId = trackId.trim()
         if (cleanId.isBlank()) return@withContext Result.failure(IllegalArgumentException("Empty track id"))
 
+        val localArl = NativeDeezerEngine.extractArl(baseUrl)
+        if (localArl != null) {
+            return@withContext runCatching {
+                NativeDeezerEngine.stream(localArl, cleanId, quality) ?: throw Exception("Deezer stream bulunamadi")
+            }
+        }
         val url = "$baseUrl/stream/$cleanId?${settingsQuery(quality, atmos)}"
         val useStreamIntent = !isDownload || atmos || quality.equals("atmos", ignoreCase = true)
         val key = "$url|$useStreamIntent"
